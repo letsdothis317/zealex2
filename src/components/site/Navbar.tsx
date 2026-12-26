@@ -93,12 +93,8 @@ export function Navbar() {
           <Button type="button" variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle theme" className="h-10 w-10 rounded-full">
             {dark ? <Sun className="h-4 w-4 text-gold" /> : <Moon className="h-4 w-4" />}
           </Button>
-          <Button variant="ghost" className="rounded-full font-semibold" asChild>
-            <Link to="/auth">Log in</Link>
-          </Button>
-          <Button variant="gold" className="rounded-full px-5 font-semibold" asChild>
-            <Link to="/auth">Get started</Link>
-          </Button>
+          <Link to="/auth" className="inline-flex h-10 items-center justify-center rounded-full px-4 text-sm font-semibold text-foreground transition-colors hover:bg-secondary">Log in</Link>
+          <Link to="/auth" className="inline-flex h-10 items-center justify-center rounded-full bg-gradient-gold px-5 text-sm font-bold text-gold-foreground shadow-gold transition-transform hover:scale-[1.02]">Get started</Link>
         </div>
 
         <div className="flex items-center gap-1.5 justify-self-end lg:hidden">

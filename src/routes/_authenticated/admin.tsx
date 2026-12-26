@@ -87,7 +87,7 @@ function Inner() {
           ))}
         </nav>
         <div className="mt-4 flex flex-col gap-1">
-          <Link to="/dashboard" className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-muted-foreground hover:bg-secondary hover:text-foreground">
+          <Link to="/dashboard/pro-spot" className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-gold hover:bg-secondary">Pro Spot Desk</Link><Link to="/dashboard" className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-muted-foreground hover:bg-secondary hover:text-foreground">
             <Home className="h-4 w-4" /> User dashboard
           </Link>
           <Button variant="ghost" className="justify-start gap-3 font-semibold text-muted-foreground" onClick={signOut}>
@@ -129,7 +129,7 @@ function Inner() {
               </div>
             </div>
             <div className="shrink-0 border-t border-border px-4 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-              <Link to="/dashboard" onClick={() => setMobileNavOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-muted-foreground hover:bg-secondary hover:text-foreground"><Home className="h-5 w-5" /> User Dashboard</Link>
+              <Link to="/dashboard/pro-spot" onClick={() => setMobileNavOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-gold hover:bg-secondary">Pro Spot Desk</Link><Link to="/dashboard" onClick={() => setMobileNavOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-muted-foreground hover:bg-secondary hover:text-foreground"><Home className="h-5 w-5" /> User Dashboard</Link>
               <button type="button" onClick={() => void signOut()} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold text-destructive hover:bg-destructive/10"><LogOut className="h-5 w-5" /> Sign out</button>
             </div>
           </nav>
