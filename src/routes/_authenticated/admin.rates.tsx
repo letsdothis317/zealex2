@@ -192,7 +192,7 @@ function RatesPage() {
   const market = useCryptoMarket();
   const { margins } = useCryptoMargins();
   const [syncing, setSyncing] = useState(false);
-  const [giftCardMargin, setGiftCardMargin] = useState("5");
+  const [giftCardMargin, setGiftCardMargin] = useState("2");
 
   if (!allowed) return <NoAccess />;
 
@@ -204,7 +204,7 @@ function RatesPage() {
       for (const row of cryptoRates) {
         const live = prices.find((p) => p.symbol.toUpperCase() === row.symbol.toUpperCase());
         if (live && live.ngn > 0) {
-          const marginPct = Number(margins[row.symbol.toUpperCase()] ?? 3);
+          const marginPct = Number(margins[row.symbol.toUpperCase()] ?? 2);
           const buyRate = Math.round(live.ngn * (1 - marginPct / 100));
           const sellRate = Math.round(live.ngn * (1 + marginPct / 100));
           await upsertCrypto.mutateAsync({
@@ -360,7 +360,7 @@ function CryptoRatesTable() {
 function CryptoRow({ row, liveMarket, onSave, onToggle, onDelete }: { row: CryptoRate; liveMarket: number; onSave: (patch: Partial<CryptoRate>) => Promise<unknown>; onToggle: (v: boolean) => void; onDelete: () => void; }) {
   const [buy, setBuy] = useState(row.buy_rate);
   const [sell, setSell] = useState(row.sell_rate);
-  const [marginInput, setMarginInput] = useState("3");
+  const [marginInput, setMarginInput] = useState("2");
   const dirty = buy !== row.buy_rate || sell !== row.sell_rate;
 
   function applyMargin(valueText: string) {
@@ -474,7 +474,7 @@ function GiftcardRatesTable() {
 function GiftRow({ row, usdNgnBase, onSave, onToggle, onDelete }: { row: GiftcardRate; usdNgnBase: number; onSave: (patch: Partial<GiftcardRate>) => Promise<unknown>; onToggle: (v: boolean) => void; onDelete: () => void; }) {
   const [buy, setBuy] = useState(row.buy_rate);
   const [sell, setSell] = useState(row.sell_rate);
-  const [marginInput, setMarginInput] = useState("5");
+  const [marginInput, setMarginInput] = useState("2");
   const dirty = buy !== row.buy_rate || sell !== row.sell_rate;
 
   function applyMargin(valueText: string) {

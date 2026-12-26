@@ -221,6 +221,26 @@ export function CryptoExchangePage({ mode = "sell" }: { mode?: "buy" | "sell" })
   const [buyBusy, setBuyBusy] = useState(false);
 
   if (mode === "buy") {
+    return (
+      <div className="mx-auto max-w-xl space-y-5 py-8">
+        <div className="rounded-3xl border border-gold/40 bg-card p-6 text-center shadow-soft sm:p-8">
+          <span className="inline-flex rounded-full bg-gold-soft px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-gold-foreground">
+            Coming Soon
+          </span>
+          <h1 className="mt-4 font-display text-2xl font-extrabold sm:text-3xl">Buy Crypto</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Instant Naira-to-Crypto purchases are launching soon. You can currently sell BTC, ETH, USDT, BNB, and SOL for instant Naira payouts.
+          </p>
+          <Button variant="gold" className="mt-6 font-bold" asChild>
+            <Link to="/dashboard/exchange" search={{ tab: "crypto", mode: "sell" }}>
+              Go to Sell Crypto <ArrowRight className="ml-1.5 h-4 w-4" />
+            </Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  if (false && mode === "buy") {
     const enabled = buyCfg.data?.cryptoEnabled !== false;
     const margin = Number((buyCfg.data?.margins as Record<string, unknown> | undefined)?.[symbol] ?? 3);
     const liveNgn = buyCfg.data?.prices?.find((x) => x.symbol === symbol)?.ngn ?? 0;

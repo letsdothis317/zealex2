@@ -28,7 +28,7 @@ export function CryptoMarginPanel() {
 
   useEffect(() => {
     setDraft(
-      Object.fromEntries(SUPPORTED_COINS.map((c) => [c.symbol, String(margins[c.symbol] ?? 0)])),
+      Object.fromEntries(SUPPORTED_COINS.map((c) => [c.symbol, String(margins[c.symbol] ?? 2)])),
     );
   }, [JSON.stringify(margins)]);
 
@@ -87,7 +87,7 @@ export function CryptoMarginPanel() {
               prices: market.data?.prices,
               margins: {
                 ...margins,
-                [c.symbol]: Number(draft[c.symbol] ?? margins[c.symbol] ?? 0),
+                [c.symbol]: Number(draft[c.symbol] ?? margins[c.symbol] ?? 2),
               },
             });
             return (
