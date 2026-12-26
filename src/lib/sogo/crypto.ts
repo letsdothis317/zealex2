@@ -135,9 +135,25 @@ export const generateCryptoDepositAddress = createServerFn({ method: "POST" })
     const idempotencyKey = reservation.intentKey;
 
     const { data: toggleRow } = await supabaseAdmin.from("app_settings").select("value").eq("key", "provider_toggles").maybeSingle();
-    const toggles = (toggleRow?.value ?? { quidax: true, sogo_crypto: false }) as Record<string, unknown>;
-    const useQuidax = toggles.quidax !== false;
+    const toggles = (toggleRow?.value ?? { quidax: false, sogo_crypto: false }) as Record<string, unknown>;
+    const useQuidax = toggles.quidax === true;
     const useSogo = Boolean(toggles.sogo_crypto ?? toggles.sogo);
+
+    if (!useQuidax && !useSogo) {
+      const { data: wSetting } = await supabaseAdmin.from("app_settings").select("value").eq("key", "crypto_deposit_wallets").maybeSingle();
+      const wMap = (wSetting?.value ?? {}) as Record<string, string>;
+      const manualAddr = String(wMap[`${input.asset.toUpperCase()}:${input.network ?? ""}`] ?? Object.entries(wMap).find(([k]) => k.startsWith(`${input.asset.toUpperCase()}:`))?.[1] ?? "").trim();
+      if (!manualAddr) {
+        throw new Error(`No deposit address configured yet for ${input.asset.toUpperCase()} (${input.network || "Default"}). Add it in Admin -> Rate Management.`);
+      }
+      const ref = `CD-${Date.now().toString(36).toUpperCase()}`;
+      await updateTradeIntent(reservation.reservationId!, {
+        providerReference: ref,
+        providerStatus: "active",
+        requestPayload: { provider: "treasury", asset: input.asset, network: input.network, address: manualAddr },
+      });
+      return { address: manualAddr, providerReference: ref, providerStatus: "active" };
+    }
 
     try {
       if (useQuidax) {

@@ -24,7 +24,7 @@ export function CryptoMarginPanel() {
   const save = useSaveCryptoSetting();
 
   const [draft, setDraft] = useState<Record<string, string>>({});
-  const [addr, setAddr] = useState<Record<string, string>>({});
+  const [addr, setAddr] = useState<Record<string, string>>({}); const [newCoin, setNewCoin] = useState(""); const [newNet, setNewNet] = useState(""); const [newWallet, setNewWallet] = useState("");
 
   useEffect(() => {
     setDraft(
@@ -34,8 +34,7 @@ export function CryptoMarginPanel() {
 
   useEffect(() => {
     const next: Record<string, string> = {};
-    for (const c of SUPPORTED_COINS)
-      for (const n of c.networks) next[`${c.symbol}:${n}`] = wallets[`${c.symbol}:${n}`] ?? "";
+    Object.assign(next, wallets); for (const c of SUPPORTED_COINS) for (const n of c.networks) next[`${c.symbol}:${n}`] = wallets[`${c.symbol}:${n}`] ?? "";
     setAddr(next);
   }, [JSON.stringify(wallets)]);
 
@@ -131,25 +130,47 @@ export function CryptoMarginPanel() {
             <Save className="mr-2 h-4 w-4" /> Save addresses
           </Button>
         </div>
+        <div className="mt-4 grid gap-2 rounded-xl border border-border bg-secondary/30 p-3 sm:grid-cols-4">
+          <Input placeholder="Coin (e.g. LTC)" value={newCoin} onChange={(e) => setNewCoin(e.target.value.toUpperCase())} />
+          <Input placeholder="Network (e.g. Litecoin)" value={newNet} onChange={(e) => setNewNet(e.target.value)} />
+          <Input placeholder="Deposit wallet address" value={newWallet} onChange={(e) => setNewWallet(e.target.value)} />
+          <Button
+            type="button"
+            variant="gold"
+            onClick={() => {
+              if (!newCoin.trim() || !newNet.trim() || !newWallet.trim()) {
+                toast.error("Enter coin, network, and address");
+                return;
+              }
+              const k = `${newCoin.trim().toUpperCase()}:${newNet.trim()}`;
+              setAddr((prev) => ({ ...prev, [k]: newWallet.trim() }));
+              setNewCoin("");
+              setNewNet("");
+              setNewWallet("");
+              toast.info("Added to list — click Save addresses to publish");
+            }}
+          >
+            + Add Coin Wallet
+          </Button>
+        </div>
+
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {SUPPORTED_COINS.flatMap((c) =>
-            c.networks.map((n) => {
-              const key = `${c.symbol}:${n}`;
-              return (
-                <div key={key} className="space-y-1.5">
-                  <Label htmlFor={`a-${key}`} className="text-xs font-bold uppercase">
-                    {c.symbol} · {n}
-                  </Label>
-                  <Input
-                    id={`a-${key}`}
-                    placeholder="Wallet address"
-                    value={addr[key] ?? ""}
-                    onChange={(e) => setAddr((a) => ({ ...a, [key]: e.target.value }))}
-                  />
-                </div>
-              );
-            }),
-          )}
+          {Object.keys(addr).map((key) => {
+            const [sym, net] = key.split(":");
+            return (
+              <div key={key} className="space-y-1.5">
+                <Label htmlFor={`a-${key}`} className="text-xs font-bold uppercase">
+                  {sym} · {net}
+                </Label>
+                <Input
+                  id={`a-${key}`}
+                  placeholder="Wallet address"
+                  value={addr[key] ?? ""}
+                  onChange={(e) => setAddr((a) => ({ ...a, [key]: e.target.value }))}
+                />
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

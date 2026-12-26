@@ -3,7 +3,7 @@ import { useTransactionPin } from "@/components/dashboard/TransactionPinGuard";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { QRCodeSVG } from "qrcode.react";
@@ -161,10 +161,10 @@ export function CryptoExchangePage({ mode = "sell" }: { mode?: "buy" | "sell" })
     [amount, quote, sogoRate],
   );
 
-  const [sogoAddress, setSogoAddress] = useState("");
+  const [sogoAddress, setSogoAddress] = useState(""); const [addrExpiresAt, setAddrExpiresAt] = useState<number>(0); const [secsLeft, setSecsLeft] = useState<number>(0); useEffect(() => { if (!addrExpiresAt) { setSecsLeft(0); return; } const tick = () => setSecsLeft(Math.max(0, Math.floor((addrExpiresAt - Date.now()) / 1000))); tick(); const id = window.setInterval(tick, 1000); return () => window.clearInterval(id); }, [addrExpiresAt]);
   const address = sogoAddress;
 
-  function pickCoin(next: string) { setSogoAddress("");
+  function pickCoin(next: string) { setSogoAddress(""); setAddrExpiresAt(0);
     const c = assetList.find((x) => x.symbol === next) ??
       assetList[0] ?? {
         symbol: SUPPORTED_COINS[0].symbol,
@@ -202,7 +202,7 @@ export function CryptoExchangePage({ mode = "sell" }: { mode?: "buy" | "sell" })
       setAddressLoading(true);
       const result = await generateAddress({ data: { asset: symbol, network } });
       if (result.address) {
-        setSogoAddress(result.address);
+        setSogoAddress(result.address); setAddrExpiresAt(Date.now() + 30 * 60 * 1000);
         toast.success("Deposit address generated");
       } else {
         toast.error("Unable to generate a deposit address right now.");
