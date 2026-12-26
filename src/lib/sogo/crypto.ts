@@ -205,7 +205,7 @@ export const generateCryptoDepositAddress = createServerFn({ method: "POST" })
 
       
 
-      const { data: wSetting } = await supabaseAdmin.from("app_settings").select("value").eq("key", "deposit_wallets").maybeSingle();
+      const { data: wSetting } = await supabaseAdmin.from("app_settings").select("value").eq("key", "crypto_deposit_wallets").maybeSingle();
       const wMap = (wSetting?.value ?? {}) as Record<string, string>;
       const manualAddr = String(wMap[`${input.asset.toUpperCase()}:${input.network ?? ""}`] ?? Object.entries(wMap).find(([k]) => k.startsWith(`${input.asset.toUpperCase()}:`))?.[1] ?? "").trim();
       if (manualAddr) {
