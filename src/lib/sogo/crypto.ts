@@ -319,3 +319,66 @@ export const submitSandboxTestDeposit = createServerFn({ method: "POST" })
       throw new Error("Unable to generate a deposit address right now. Please try again shortly.");
     }
   });
+
+export const syncProviderCryptoCatalogServer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: roles } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId);
+    const isStaff = (roles ?? []).some((r) => ["admin", "super_admin", "staff_admin", "finance"].includes(String(r.role).toLowerCase()));
+    if (!isStaff) throw new Error("Unauthorized");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [{ data: toggleRow }, { data: marginRow }] = await Promise.all([
+      supabaseAdmin.from("app_settings").select("value").eq("key", "provider_toggles").maybeSingle(),
+      supabaseAdmin.from("app_settings").select("value").eq("key", "crypto_margins").maybeSingle(),
+    ]);
+
+    const toggles = (toggleRow?.value ?? {}) as Record<string, unknown>;
+    const margins = (marginRow?.value ?? {}) as Record<string, number>;
+    const useSogo = Boolean(toggles.sogo_crypto ?? toggles.sogo);
+    const items: Array<{ symbol: string; name: string; network: string; baseNgn: number; change24h: number }> = [];
+
+    if (useSogo) {
+      try {
+        const payload = await sogoRequest<SogoEnvelope<unknown>>("/crypto/assets");
+        const normalized = normalizeAsset(payload).filter((a) => a.is_active !== false);
+        for (const a of normalized) {
+          const sym = String(a.symbol || "").toUpperCase();
+          if (!sym) continue;
+          let baseNgn = Number(a.buy_rate || a.rate || 0);
+          if (!(baseNgn > 0)) {
+            try { const q = await fetchCryptoSellRate(sym, 1); baseNgn = q.rate; } catch {}
+          }
+          if (baseNgn > 0) {
+            items.push({ symbol: sym, name: String(a.name || sym), network: String(a.network || a.networks?.[0] || ""), baseNgn, change24h: 0 });
+          }
+        }
+      } catch {}
+    }
+    if (items.length === 0) {
+      const { fetchCryptoMarketData } = await import("@/lib/crypto-market.functions");
+      const spot = await fetchCryptoMarketData();
+      for (const p of spot.prices) {
+        if (p.ngn > 0) {
+          items.push({ symbol: p.symbol.toUpperCase(), name: p.symbol.toUpperCase(), network: p.symbol === "USDT" ? "TRC20" : p.symbol, baseNgn: p.ngn, change24h: p.change24h });
+        }
+      }
+    }
+
+    const { data: existingRows } = await supabaseAdmin.from("crypto_rates").select("id, symbol");
+    const bySymbol = new Map((existingRows ?? []).map((r: any) => [String(r.symbol).toUpperCase(), r.id]));
+
+    for (const item of items) {
+      const marginPct = Number(margins[item.symbol] ?? 2);
+      const buyRate = Math.round(item.baseNgn * (1 - marginPct / 100));
+      const sellRate = Math.round(item.baseNgn * (1 + marginPct / 100));
+      const existingId = bySymbol.get(item.symbol);
+      if (existingId) {
+        await supabaseAdmin.from("crypto_rates").update({ name: item.name, network: item.network, buy_rate: buyRate, sell_rate: sellRate, change_24h: item.change24h, is_active: true } as never).eq("id", existingId);
+      } else {
+        await supabaseAdmin.from("crypto_rates").insert({ symbol: item.symbol, name: item.name, network: item.network, buy_rate: buyRate, sell_rate: sellRate, change_24h: item.change24h, is_active: true } as never);
+      }
+    }
+
+    return { imported: items.length, provider: useSogo ? "sogo" : "live-spot" };
+  });
