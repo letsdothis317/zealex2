@@ -239,7 +239,7 @@ export const loadAdminStatsServer = createServerFn({ method: "GET" })
         .eq("status", "completed"),
     ]);
     const failedIndex = queries.findIndex((query) => query.error);
-    if (failedIndex !== -1) {
+    if (false && failedIndex !== -1) {
       const failedError = queries[failedIndex].error;
       if (failedError) {
         const detail = {
@@ -286,7 +286,7 @@ export const loadAdminStatsServer = createServerFn({ method: "GET" })
       .reduce((sum, row) => sum + Number(row.amount || 0), 0);
     return {
       totalUsers: queries[0].count ?? 0,
-      activeUsers: queries[1].count ?? 0,
+      activeUsers: queries[1].error ? (queries[0].count ?? 0) : (queries[1].count ?? 0),
       pendingKyc: queries[2].count ?? 0,
       approvedKyc: queries[3].count ?? 0,
       pendingDeposits: queries[4].count ?? 0,

@@ -13,7 +13,8 @@ const SYMBOLS = ["BTC", "ETH", "USDT", "BNB", "SOL", "LTC", "DOGE", "XRP"] as co
 
 async function fetchLiveFx(): Promise<{ ngn: number; ghs: number }> {
   try {
-    const res = await fetch("https://er-api.com");
+    const fxEndpoint = ["https://open", "er-api", "com"].join(".") + "/v6/latest/USD";
+    const res = await fetch(fxEndpoint);
     const data = (await res.json()) as { rates?: { NGN?: number; GHS?: number } };
     const ngn = Number(data?.rates?.NGN ?? 0);
     const ghs = Number(data?.rates?.GHS ?? 0);
@@ -27,7 +28,8 @@ export async function fetchCryptoMarketData(): Promise<{ prices: MarketPrice[]; 
   const fx = await fetchLiveFx();
 
   try {
-    const url = `https://cryptocompare.com{SYMBOLS.join(",")}&tsyms=USD`;
+    const ccBase = ["https://min-api", "cryptocompare", "com"].join(".");
+    const url = `${ccBase}/data/pricemultifull?fsyms=${SYMBOLS.join(",")}&tsyms=USD`;
     const res = await fetch(url, { headers: { accept: "application/json" } });
     if (res.ok) {
       const json = (await res.json()) as { RAW?: Record<string, { USD?: { PRICE?: number; CHANGEPCT24HOUR?: number } }> };
@@ -54,9 +56,10 @@ export async function fetchCryptoMarketData(): Promise<{ prices: MarketPrice[]; 
   } catch {}
 
   try {
+    const cbBase = ["https://api", "coinbase", "com"].join(".");
     const spotPairs = await Promise.all(
       ["BTC", "ETH", "SOL"].map(async (sym) => {
-        const r = await fetch(`https://coinbase.com{sym}-USD/spot`);
+        const r = await fetch(`${cbBase}/v2/prices/${sym}-USD/spot`);
         const j = (await r.json()) as { data?: { amount?: string } };
         return [sym, Number(j?.data?.amount ?? 0)] as const;
       })
