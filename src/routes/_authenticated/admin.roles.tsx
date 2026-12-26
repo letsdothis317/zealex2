@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ROLE_LABELS, ROLE_PERMISSIONS, useHasPermission, type StaffRole } from "@/lib/permissions";
+import { ALL_PERMISSIONS, ROLE_LABELS, ROLE_PERMISSIONS, useHasPermission, type Permission, type StaffRole } from "@/lib/permissions"; import { useAppSettings, useUpdateSetting } from "@/lib/settings"; import { Switch } from "@/components/ui/switch";
 
 export const Route = createFileRoute("/_authenticated/admin/roles")({
   component: RolesPage,
@@ -25,7 +25,7 @@ function RolesPage() {
   const { data: roles } = useAdminRoles();
   const grant = useGrantRole();
   const revoke = useRevokeRole();
-  const [pendingRole, setPendingRole] = useState<Record<string, StaffRole>>({});
+  const [pendingRole, setPendingRole] = useState<Record<string, StaffRole>>({}); const { data: appSettings } = useAppSettings(); const updateSetting = useUpdateSetting(); const activeStaffPerms: Permission[] = Array.isArray(appSettings?.staff_admin_permissions) ? (appSettings!.staff_admin_permissions as Permission[]) : ROLE_PERMISSIONS.staff_admin;
 
   if (!allowed)
     return (
@@ -59,6 +59,37 @@ function RolesPage() {
         <p className="text-sm text-muted-foreground">
           Grant or revoke staff roles. Permissions apply immediately across the admin console.
         </p>
+      </div>
+
+            <div className="rounded-2xl border border-gold/40 bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="font-display text-lg font-bold">Staff Admin Permissions (Toggle On / Off)</p>
+            <p className="text-xs text-muted-foreground">Customize exactly what users with the Staff Admin role can access.</p>
+          </div>
+        </div>
+        <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          {ALL_PERMISSIONS.filter((p) => p !== "manage_roles").map((perm) => {
+            const checked = activeStaffPerms.includes(perm);
+            return (
+              <div key={perm} className="flex items-center justify-between rounded-xl border border-border bg-secondary/30 px-3 py-2.5">
+                <span className="text-xs font-semibold capitalize">{perm.replace(/_/g, " ")}</span>
+                <Switch
+                  checked={checked}
+                  onCheckedChange={async (on) => {
+                    const next = on ? Array.from(new Set([...activeStaffPerms, perm])) : activeStaffPerms.filter((x) => x !== perm);
+                    try {
+                      await updateSetting.mutateAsync({ key: "staff_admin_permissions", value: next });
+                      toast.success("Staff Admin permissions updated");
+                    } catch (e) {
+                      toast.error(e instanceof Error ? e.message : "Could not update permission");
+                    }
+                  }}
+                />
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       <div className="rounded-2xl border border-border bg-card p-4">

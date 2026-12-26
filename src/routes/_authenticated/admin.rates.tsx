@@ -12,7 +12,7 @@ import {
   type CryptoRate,
   type GiftcardRate,
 } from "@/lib/rates";
-import { useCryptoMarket, useCryptoMargins } from "@/lib/crypto-exchange";
+import { useCryptoMarket, useCryptoMargins } from "@/lib/crypto-exchange"; import { useServerFn } from "@tanstack/react-start"; import { useQueryClient } from "@tanstack/react-query"; import { syncProviderCryptoCatalogServer } from "@/lib/sogo/crypto"; import { syncProviderGiftCardRatesServer } from "@/lib/sogo/gift-cards";
 import { nairaFormatter } from "@/lib/market-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -192,43 +192,20 @@ function RatesPage() {
   const market = useCryptoMarket();
   const { margins } = useCryptoMargins();
   const [syncing, setSyncing] = useState(false);
-  const [giftCardMargin, setGiftCardMargin] = useState("2");
+  const [giftCardMargin, setGiftCardMargin] = useState("5"); const qc = useQueryClient(); const syncCryptoFn = useServerFn(syncProviderCryptoCatalogServer); const syncGcFn = useServerFn(syncProviderGiftCardRatesServer);
 
   if (!allowed) return <NoAccess />;
 
   async function syncAllLiveRates() {
     setSyncing(true);
     try {
-      const fresh = await market.refetch();
-      const prices = fresh.data?.prices ?? market.data?.prices ?? [];
-      for (const row of cryptoRates) {
-        const live = prices.find((p) => p.symbol.toUpperCase() === row.symbol.toUpperCase());
-        if (live && live.ngn > 0) {
-          const marginPct = Number(margins[row.symbol.toUpperCase()] ?? 2);
-          const buyRate = Math.round(live.ngn * (1 - marginPct / 100));
-          const sellRate = Math.round(live.ngn * (1 + marginPct / 100));
-          await upsertCrypto.mutateAsync({
-            ...row,
-            buy_rate: buyRate,
-            sell_rate: sellRate,
-            change_24h: Number((live.change24h ?? 0).toFixed(2)),
-          });
-        }
-      }
-
-      const usdtNairaRate = prices.find((p) => p.symbol === "USDT")?.ngn || 1615;
-      const marginPercent = Math.max(0, Math.min(40, Number(giftCardMargin) || 0));
-      for (const card of giftCardRates) {
-        if (Number(card.buy_rate) > 0) {
-          const baseRatio = Number(card.buy_rate) / 1615;
-          const syncedBuyRate = Math.round(usdtNairaRate * baseRatio * (1 - marginPercent / 100));
-          const syncedSellRate = Math.round(usdtNairaRate * baseRatio * (1 + marginPercent / 100));
-          if (syncedBuyRate > 0) {
-            await upsertGift.mutateAsync({ ...card, buy_rate: syncedBuyRate, sell_rate: syncedSellRate });
-          }
-        }
-      }
-      toast.success("All Crypto & Gift Card rates synced to live market prices!");
+      const marginPercent = Math.max(0, Math.min(40, Number(giftCardMargin) || 5));
+      const [cRes, gRes] = await Promise.all([
+        syncCryptoFn({ data: undefined }),
+        syncGcFn({ data: { marginPercent } }),
+      ]);
+      await qc.invalidateQueries({ queryKey: ["rates"] });
+      toast.success(`Synced ${cRes.imported} crypto coins (${cRes.provider}) & ${gRes.synced} gift cards (${gRes.provider})!`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not sync live rates");
     } finally {

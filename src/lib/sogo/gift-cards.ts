@@ -130,3 +130,93 @@ export const submitGiftCardSell = createServerFn({ method: "POST" })
 
     return { providerReference: reference, providerStatus: "submitted" };
   });
+export const syncProviderGiftCardRatesServer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: unknown) => z.object({ marginPercent: z.number().min(0).max(40).default(5) }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { data: roles } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId);
+    const isStaff = (roles ?? []).some((r) => ["admin", "super_admin", "staff_admin", "finance"].includes(String(r.role).toLowerCase()));
+    if (!isStaff) throw new Error("Unauthorized");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: toggleRow } = await supabaseAdmin.from("app_settings").select("value").eq("key", "provider_toggles").maybeSingle();
+    const toggles = (toggleRow?.value ?? {}) as Record<string, unknown>;
+    const useSogoGc = Boolean(toggles.sogo_giftcard ?? toggles.sogo);
+
+    let usdNgn = 1580;
+    try {
+      const fxUrl = ["https://open", "er-api", "com"].join(".") + "/v6/latest/USD";
+      const fxRes = await fetch(fxUrl);
+      const fx = (await fxRes.json().catch(() => null)) as { rates?: { NGN?: number } } | null;
+      if (fx?.rates?.NGN && fx.rates.NGN > 500) usdNgn = Math.round(fx.rates.NGN);
+    } catch {}
+
+    const catalog: Array<{ brand: string; category: string; currency: string; card_type: string; baseRate: number }> = [];
+
+    if (useSogoGc) {
+      try {
+        const { sogoRequest } = await import("./client");
+        const raw = await sogoRequest<unknown>("/giftcards/rates");
+        const list = Array.isArray(raw) ? raw : Array.isArray((raw as { data?: unknown })?.data) ? ((raw as { data: unknown[] }).data) : [];
+        for (const item of list) {
+          const row = (item ?? {}) as Record<string, unknown>;
+          const brand = String(row.brand ?? row.name ?? "").trim();
+          const r = Number(row.rate ?? row.buy_rate ?? row.sell_rate ?? 0);
+          if (brand && r > 0) {
+            catalog.push({
+              brand,
+              category: String(row.category ?? "Gift Card"),
+              currency: String(row.currency ?? "USD"),
+              card_type: String(row.card_type ?? "Physical"),
+              baseRate: r,
+            });
+          }
+        }
+      } catch {}
+    }
+
+    if (catalog.length === 0) {
+      for (const c of giftCards) {
+        const ratio = c.ratePerUnit / 1615;
+        catalog.push({
+          brand: c.brand,
+          category: c.category || "Gift Card",
+          currency: c.currency || "USD",
+          card_type: "Physical",
+          baseRate: Math.round(usdNgn * ratio),
+        });
+      }
+    }
+
+    const { data: existing } = await supabaseAdmin.from("giftcard_rates").select("id, brand");
+    const byBrand = new Map((existing ?? []).map((r: any) => [String(r.brand).toLowerCase(), r.id]));
+    const m = data.marginPercent;
+
+    for (const item of catalog) {
+      const buyRate = Math.round(item.baseRate * (1 - m / 100));
+      const sellRate = Math.round(item.baseRate * (1 + m / 100));
+      const id = byBrand.get(item.brand.toLowerCase());
+      if (id) {
+        await supabaseAdmin.from("giftcard_rates").update({
+          category: item.category,
+          currency: item.currency,
+          card_type: item.card_type,
+          buy_rate: buyRate,
+          sell_rate: sellRate,
+          is_active: true,
+        } as never).eq("id", id);
+      } else {
+        await supabaseAdmin.from("giftcard_rates").insert({
+          brand: item.brand,
+          category: item.category,
+          currency: item.currency,
+          card_type: item.card_type,
+          buy_rate: buyRate,
+          sell_rate: sellRate,
+          is_active: true,
+        } as never);
+      }
+    }
+
+    return { synced: catalog.length, provider: useSogoGc ? "sogo" : "live-fx" };
+  });

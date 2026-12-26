@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query"; import { useAppSettings } from "./settings";
 import { supabase } from "@/integrations/supabase/client";
 
 export type StaffRole =
@@ -100,9 +100,22 @@ export function permissionsFor(roles: StaffRole[]): Set<Permission> {
   return set;
 }
 
+export const ALL_PERMISSIONS: Permission[] = [
+  "view_admin", "manage_users", "manage_roles", "manage_rates", "manage_deposits",
+  "manage_withdrawals", "manage_transactions", "review_kyc", "manage_wallets",
+  "manage_announcements", "send_notifications", "manage_referrals", "view_audit", "manage_settings",
+];
+
 export function useMyPermissions() {
   const { data: roles = [], isLoading } = useMyRoles();
-  return { roles, permissions: permissionsFor(roles), isLoading };
+  const { data: settings } = useAppSettings();
+  const customStaffPerms = settings?.staff_admin_permissions as Permission[] | undefined;
+  const set = new Set<Permission>();
+  for (const r of roles) {
+    const list = r === "staff_admin" && Array.isArray(customStaffPerms) ? customStaffPerms : (ROLE_PERMISSIONS[r] ?? []);
+    for (const p of list) set.add(p);
+  }
+  return { roles, permissions: set, isLoading };
 }
 
 export function useHasPermission(p: Permission) {
