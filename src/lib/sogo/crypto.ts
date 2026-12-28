@@ -136,8 +136,8 @@ export const generateCryptoDepositAddress = createServerFn({ method: "POST" })
 
     const { data: toggleRow } = await supabaseAdmin.from("app_settings").select("value").eq("key", "provider_toggles").maybeSingle();
     const toggles = (toggleRow?.value ?? { quidax: false, sogo_crypto: false }) as Record<string, unknown>;
-    const useQuidax = toggles.quidax === true;
     const useSogo = Boolean(toggles.sogo_crypto ?? toggles.sogo);
+    const useQuidax = !useSogo && toggles.quidax === true;
 
     if (!useQuidax && !useSogo) {
       const { data: wSetting } = await supabaseAdmin.from("app_settings").select("value").eq("key", "crypto_deposit_wallets").maybeSingle();
