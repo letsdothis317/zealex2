@@ -135,9 +135,21 @@ export const generateCryptoDepositAddress = createServerFn({ method: "POST" })
     const idempotencyKey = reservation.intentKey;
 
     const { data: toggleRow } = await supabaseAdmin.from("app_settings").select("value").eq("key", "provider_toggles").maybeSingle();
-    const toggles = (toggleRow?.value ?? { quidax: false, sogo_crypto: false }) as Record<string, unknown>;
-    const useSogo = Boolean(toggles.sogo_crypto ?? toggles.sogo);
-    const useQuidax = !useSogo && toggles.quidax === true;
+    const toggles = (toggleRow?.value ?? { blockradar: false, quidax: false, sogo_crypto: false }) as Record<string, unknown>;
+    const useBlockradar = toggles.blockradar === true;
+    const useSogo = !useBlockradar && Boolean(toggles.sogo_crypto ?? toggles.sogo);
+    const useQuidax = !useBlockradar && !useSogo && toggles.quidax === true;
+
+    if (useBlockradar) {
+      const { createBlockradarDepositAddress } = await import("@/lib/blockradar.server");
+      const br = await createBlockradarDepositAddress({ asset: input.asset, network: input.network, userId: context.userId });
+      await updateTradeIntent(reservation.reservationId!, {
+        providerReference: br.id,
+        providerStatus: "active",
+        requestPayload: { provider: "blockradar", asset: input.asset, network: input.network, address: br.address },
+      });
+      return { address: br.address, providerReference: br.id, providerStatus: "active" };
+    }
 
     if (!useQuidax && !useSogo) {
       const { data: wSetting } = await supabaseAdmin.from("app_settings").select("value").eq("key", "crypto_deposit_wallets").maybeSingle();

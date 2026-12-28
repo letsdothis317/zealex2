@@ -170,6 +170,34 @@ export const submitWithdrawal = createServerFn({ method: "POST" })
       /* admin notification must never block the user's request */
     }
 
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: toggleRow } = await supabaseAdmin.from("app_settings").select("value").eq("key", "provider_toggles").maybeSingle();
+      const toggles = (toggleRow?.value ?? {}) as Record<string, unknown>;
+      const autoTransferEnabled = toggles.auto_paystack_payout === true;
+      const maxAutoLimit = Number(toggles.auto_paystack_max_ngn ?? 50000);
+      const bankFee = Number(toggles.withdrawal_bank_fee ?? 50);
+      const netPayout = Math.max(100, data.amount - bankFee);
+
+      if (autoTransferEnabled && created?.id && data.amount <= maxAutoLimit && Number(wallet.balance) >= data.amount) {
+        const { sendPaystackBankTransfer } = await import("@/lib/banking.server");
+        const payout = await sendPaystackBankTransfer({
+          accountName: resolved.accountName,
+          accountNumber: data.accountNumber,
+          bankCode: data.bankCode,
+          amountNgn: netPayout,
+          reference,
+          reason: `Zealex Withdrawal ${reference}`,
+        });
+        if (payout.ok) {
+          await supabaseAdmin.from("wallets").update({ balance: Number(wallet.balance) - data.amount, updated_at: new Date().toISOString() } as never).eq("id", wallet.id);
+          await supabaseAdmin.from("withdrawal_requests").update({ status: "paid", stage: "paid", transfer_code: payout.transferCode ?? null, transfer_recipient_code: payout.recipientCode ?? null, transfer_reference: reference } as never).eq("id", created.id);
+          await supabaseAdmin.from("transactions").insert({ user_id: userId, type: "withdrawal", category: "wallet", asset: "NGN", amount: data.amount, status: "completed", stage: "paid", reference, note: `Auto-paid to ${data.bankName} (${data.accountNumber})` } as never);
+          return { ok: true, duplicate: false, reference, accountName: resolved.accountName, newBalance: Number(wallet.balance) - data.amount };
+        }
+      }
+    } catch {}
+
     return {
       ok: true,
       duplicate: false,

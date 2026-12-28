@@ -123,3 +123,48 @@ export async function resolveNubanAccount(
     reason: message || "Could not verify that account number",
   };
 }
+
+export async function sendPaystackBankTransfer(opts: {
+  accountName: string;
+  accountNumber: string;
+  bankCode: string;
+  amountNgn: number;
+  reference: string;
+  reason?: string;
+}): Promise<{ ok: boolean; transferCode?: string; recipientCode?: string; message?: string }> {
+  const key = paystackSecret();
+  const recipientUrl = "https://api.paystack.co/transferrecipient";
+  const rcRes = await fetch(recipientUrl, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      type: "nuban",
+      name: opts.accountName,
+      account_number: opts.accountNumber,
+      bank_code: opts.bankCode,
+      currency: "NGN",
+    }),
+  });
+  const rcJson = (await rcRes.json().catch(() => null)) as { status?: boolean; data?: { recipient_code?: string }; message?: string } | null;
+  const recipientCode = rcJson?.data?.recipient_code;
+  if (!rcRes.ok || !recipientCode) {
+    return { ok: false, message: rcJson?.message || "Could not create Paystack payout recipient" };
+  }
+
+  const trRes = await fetch("https://api.paystack.co/transfer", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      source: "balance",
+      amount: Math.round(opts.amountNgn * 100),
+      recipient: recipientCode,
+      reference: opts.reference,
+      reason: opts.reason || "Zealex Exchange Withdrawal",
+    }),
+  });
+  const trJson = (await trRes.json().catch(() => null)) as { status?: boolean; data?: { transfer_code?: string }; message?: string } | null;
+  if (!trRes.ok || !trJson?.status) {
+    return { ok: false, recipientCode, message: trJson?.message || "Paystack transfer could not execute" };
+  }
+  return { ok: true, transferCode: trJson.data?.transfer_code, recipientCode };
+}

@@ -18,13 +18,13 @@ export const Route = createFileRoute("/didit-webhook")({
         const payload = JSON.parse(rawBody || "{}") as Record<string, any>;
         const userId = String(payload.vendor_data ?? "").trim();
         const sessionId = String(payload.session_id ?? "").trim();
-        const status = String(payload.status ?? "").toLowerCase();
+        const rawSt = String(payload.status ?? "").toLowerCase(); const status = ["approved", "verified", "completed"].includes(rawSt) ? "approved" : rawSt;
 
         let decision = payload.decision ?? {};
         const apiKey = (process.env.DIDIT_API_KEY ?? "").trim();
         if (sessionId && apiKey && !decision?.id_verification) {
           try {
-            const res = await fetch(`https://didit.me{encodeURIComponent(sessionId)}/decision/`, {
+            const res = await fetch(`https://didit.me${encodeURIComponent(sessionId)}/decision/`, {
               headers: { "x-api-key": apiKey },
             });
             if (res.ok) {

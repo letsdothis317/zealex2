@@ -37,7 +37,7 @@ function SettingsPage() {
   const { data, isLoading } = useAppSettings();
   const update = useUpdateSetting();
   const [form, setForm] = useState<Record<string, string>>({});
-  const [maintenance, setMaintenance] = useState(false); const [launchEnabled, setLaunchEnabled] = useState(true); const [launchTarget, setLaunchTarget] = useState("2026-12-25T00:00"); const [maintEnd, setMaintEnd] = useState(""); const [providers, setProviders] = useState({ christmas_cap: true, sell_crypto: false, buy_crypto: true, sell_giftcard: true, buy_giftcard: true, paystack: true, korapay: true, flutterwave: true, didit: true, eisy: true, zendit: true, blockradar: true, busha: true, quidax: true, sogo: false, sogo_crypto: false, sogo_giftcard: true, service_bills: true, service_esim: true, service_cards: true, service_rmb: false, pro_spot_users: false, withdrawal_bank_fee: 50, virtual_card_fee_usd: 2, virtual_card_rate_ngn: 1620, esim_rate_ngn: 1620, bills_fee_percent: 0, bitrefill: false, dojah: false }); const [countryServices, setCountryServices] = useState(DEFAULT_COUNTRY_SERVICES);
+  const [maintenance, setMaintenance] = useState(false); const [launchEnabled, setLaunchEnabled] = useState(true); const [launchTarget, setLaunchTarget] = useState("2026-12-25T00:00"); const [maintEnd, setMaintEnd] = useState(""); const [providers, setProviders] = useState({ christmas_cap: true, sell_crypto: false, buy_crypto: true, sell_giftcard: true, buy_giftcard: true, paystack: true, korapay: true, flutterwave: true, didit: true, eisy: true, zendit: true, blockradar: true, busha: true, quidax: true, sogo: false, sogo_crypto: false, sogo_giftcard: true, service_bills: true, service_esim: true, service_cards: true, service_rmb: false, pro_spot_users: false, blockradar: false, auto_paystack_payout: false, auto_paystack_max_ngn: 50000, withdrawal_bank_fee: 50, virtual_card_fee_usd: 2, virtual_card_rate_ngn: 1620, esim_rate_ngn: 1620, bills_fee_percent: 0, bitrefill: false, dojah: false }); const [countryServices, setCountryServices] = useState(DEFAULT_COUNTRY_SERVICES);
   const [facts, setFacts] = useState<Fact[]>([]);
 
   useEffect(() => {
@@ -45,7 +45,7 @@ function SettingsPage() {
     const f: Record<string, string> = {};
     for (const field of FIELDS) f[field.key] = String(data[field.key] ?? "");
     setForm(f);
-    setMaintenance(Boolean(data.maintenance_mode)); const pt = (data.provider_toggles ?? {}) as Record<string, unknown>; setProviders({ christmas_cap: pt.christmas_cap !== false, sell_crypto: Boolean(pt.sell_crypto), buy_crypto: pt.buy_crypto !== false, sell_giftcard: pt.sell_giftcard !== false, buy_giftcard: pt.buy_giftcard !== false, paystack: pt.paystack !== false, korapay: pt.korapay !== false, flutterwave: pt.flutterwave !== false, didit: pt.didit !== false, eisy: pt.eisy !== false, zendit: pt.zendit !== false, blockradar: pt.blockradar !== false, busha: pt.busha !== false, quidax: pt.quidax !== false, sogo: Boolean(pt.sogo), sogo_crypto: Boolean(pt.sogo_crypto ?? pt.sogo), service_bills: pt.service_bills !== false, service_esim: pt.service_esim !== false, service_cards: pt.service_cards !== false, service_rmb: Boolean(pt.service_rmb), pro_spot_users: Boolean(pt.pro_spot_users), withdrawal_bank_fee: Number(pt.withdrawal_bank_fee ?? 50), virtual_card_fee_usd: Number(pt.virtual_card_fee_usd ?? 2), virtual_card_rate_ngn: Number(pt.virtual_card_rate_ngn ?? 1620), esim_rate_ngn: Number(pt.esim_rate_ngn ?? 1620), bills_fee_percent: Number(pt.bills_fee_percent ?? 0), sogo_giftcard: pt.sogo_giftcard !== false && (pt.sogo_giftcard === true || pt.sogo !== false), bitrefill: Boolean(pt.bitrefill), dojah: Boolean(pt.dojah) }); setLaunchEnabled(pt.launch_countdown_enabled !== false); if (pt.launch_countdown_target) setLaunchTarget(String(pt.launch_countdown_target).slice(0, 16)); if (pt.maintenance_end_at) setMaintEnd(String(pt.maintenance_end_at).slice(0, 16)); const cs = (data.country_services ?? {}) as Record<string, Record<string, boolean>>; setCountryServices({ NG: { ...DEFAULT_COUNTRY_SERVICES.NG, ...cs.NG }, GH: { ...DEFAULT_COUNTRY_SERVICES.GH, ...cs.GH }, KE: { ...DEFAULT_COUNTRY_SERVICES.KE, ...cs.KE }, ZA: { ...DEFAULT_COUNTRY_SERVICES.ZA, ...cs.ZA }, CI: { ...DEFAULT_COUNTRY_SERVICES.CI, ...cs.CI } });
+    setMaintenance(Boolean(data.maintenance_mode)); const pt = (data.provider_toggles ?? {}) as Record<string, unknown>; setProviders({ christmas_cap: pt.christmas_cap !== false, sell_crypto: Boolean(pt.sell_crypto), buy_crypto: pt.buy_crypto !== false, sell_giftcard: pt.sell_giftcard !== false, buy_giftcard: pt.buy_giftcard !== false, paystack: pt.paystack !== false, korapay: pt.korapay !== false, flutterwave: pt.flutterwave !== false, didit: pt.didit !== false, eisy: pt.eisy !== false, zendit: pt.zendit !== false, blockradar: pt.blockradar !== false, busha: pt.busha !== false, quidax: pt.quidax !== false, sogo: Boolean(pt.sogo), sogo_crypto: Boolean(pt.sogo_crypto ?? pt.sogo), service_bills: pt.service_bills !== false, service_esim: pt.service_esim !== false, service_cards: pt.service_cards !== false, service_rmb: Boolean(pt.service_rmb), pro_spot_users: Boolean(pt.pro_spot_users), blockradar: Boolean(pt.blockradar), auto_paystack_payout: Boolean(pt.auto_paystack_payout), auto_paystack_max_ngn: Number(pt.auto_paystack_max_ngn ?? 50000), withdrawal_bank_fee: Number(pt.withdrawal_bank_fee ?? 50), virtual_card_fee_usd: Number(pt.virtual_card_fee_usd ?? 2), virtual_card_rate_ngn: Number(pt.virtual_card_rate_ngn ?? 1620), esim_rate_ngn: Number(pt.esim_rate_ngn ?? 1620), bills_fee_percent: Number(pt.bills_fee_percent ?? 0), sogo_giftcard: pt.sogo_giftcard !== false && (pt.sogo_giftcard === true || pt.sogo !== false), bitrefill: Boolean(pt.bitrefill), dojah: Boolean(pt.dojah) }); setLaunchEnabled(pt.launch_countdown_enabled !== false); if (pt.launch_countdown_target) setLaunchTarget(String(pt.launch_countdown_target).slice(0, 16)); if (pt.maintenance_end_at) setMaintEnd(String(pt.maintenance_end_at).slice(0, 16)); const cs = (data.country_services ?? {}) as Record<string, Record<string, boolean>>; setCountryServices({ NG: { ...DEFAULT_COUNTRY_SERVICES.NG, ...cs.NG }, GH: { ...DEFAULT_COUNTRY_SERVICES.GH, ...cs.GH }, KE: { ...DEFAULT_COUNTRY_SERVICES.KE, ...cs.KE }, ZA: { ...DEFAULT_COUNTRY_SERVICES.ZA, ...cs.ZA }, CI: { ...DEFAULT_COUNTRY_SERVICES.CI, ...cs.CI } });
     const raw = data.assistant_facts;
     if (Array.isArray(raw)) {
       setFacts(
@@ -178,7 +178,7 @@ function SettingsPage() {
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="wd-fee">Withdrawal Bank Charge (NGN)</Label>
+                  <Label htmlFor="auto-paystack-max">Max Auto-Payout Per Withdrawal (NGN)</Label><Input id="auto-paystack-max" type="number" min="1000" value={providers.auto_paystack_max_ngn} onChange={(e) => setProviders((p) => ({ ...p, auto_paystack_max_ngn: Number(e.target.value) }))} /></div><div className="space-y-1.5"><Label htmlFor="wd-fee">Withdrawal Bank Charge (NGN)</Label>
                   <Input id="wd-fee" type="number" min="0" value={providers.withdrawal_bank_fee} onChange={(e) => setProviders((p) => ({ ...p, withdrawal_bank_fee: Number(e.target.value) }))} />
                 </div>
                 <div className="space-y-1.5">
@@ -242,6 +242,20 @@ function SettingsPage() {
                     <p className="text-[11px] text-muted-foreground">Off = Admin Only · On = Open to all users</p>
                   </div>
                   <Switch checked={providers.pro_spot_users} onCheckedChange={(v) => setProviders((p) => ({ ...p, pro_spot_users: v }))} />
+                </div>
+                <div className="flex items-center justify-between rounded-lg border border-gold/40 bg-gold-soft/15 p-3">
+                  <div>
+                    <p className="text-sm font-semibold">Blockradar Crypto API (Instant Auto-Credit)</p>
+                    <p className="text-[11px] text-muted-foreground">Auto-generates user addresses &amp; credits NGN on webhook</p>
+                  </div>
+                  <Switch checked={providers.blockradar} onCheckedChange={(v) => setProviders((p) => ({ ...p, blockradar: v }))} />
+                </div>
+                <div className="flex items-center justify-between rounded-lg border border-gold/40 bg-gold-soft/15 p-3">
+                  <div>
+                    <p className="text-sm font-semibold">Auto Paystack Bank Transfer on Withdrawal</p>
+                    <p className="text-[11px] text-muted-foreground">Disburses NGN automatically up to max float limit below</p>
+                  </div>
+                  <Switch checked={providers.auto_paystack_payout} onCheckedChange={(v) => setProviders((p) => ({ ...p, auto_paystack_payout: v }))} />
                 </div>
 <div className="flex items-center justify-between rounded-lg border border-border bg-background p-3"><div><p className="text-sm font-semibold">Sell Crypto</p><p className="text-[11px] text-muted-foreground">Allow users to submit Sell Crypto orders</p></div><Switch checked={providers.sell_crypto} onCheckedChange={(v) => setProviders((p) => ({ ...p, sell_crypto: v }))} /></div>
 <div className="flex items-center justify-between rounded-lg border border-border bg-background p-3"><div><p className="text-sm font-semibold">Buy Crypto</p><p className="text-[11px] text-muted-foreground">Allow users to Buy Crypto with NGN</p></div><Switch checked={providers.buy_crypto} onCheckedChange={(v) => setProviders((p) => ({ ...p, buy_crypto: v }))} /></div>
@@ -310,7 +324,7 @@ function SettingsPage() {
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="wd-fee">Withdrawal Bank Charge (NGN)</Label>
+                  <Label htmlFor="auto-paystack-max">Max Auto-Payout Per Withdrawal (NGN)</Label><Input id="auto-paystack-max" type="number" min="1000" value={providers.auto_paystack_max_ngn} onChange={(e) => setProviders((p) => ({ ...p, auto_paystack_max_ngn: Number(e.target.value) }))} /></div><div className="space-y-1.5"><Label htmlFor="wd-fee">Withdrawal Bank Charge (NGN)</Label>
                   <Input id="wd-fee" type="number" min="0" value={providers.withdrawal_bank_fee} onChange={(e) => setProviders((p) => ({ ...p, withdrawal_bank_fee: Number(e.target.value) }))} />
                 </div>
                 <div className="space-y-1.5">
