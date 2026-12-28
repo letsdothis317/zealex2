@@ -9,10 +9,15 @@ export const Route = createFileRoute("/blockradar-webhook")({
       POST: async ({ request }) => {
         const rawBody = await request.text();
         const secret = (process.env.BLOCKRADAR_WEBHOOK_SECRET ?? process.env.BLOCKRADAR_API_KEY ?? "").trim();
-        const sig = request.headers.get("x-blockradar-signature") ?? "";
-        if (secret && sig) {
-          const expected = crypto.createHmac("sha512", secret).update(rawBody).digest("hex");
-          if (sig !== expected) return new Response("Invalid signature", { status: 401 });
+        const sig = (request.headers.get("x-blockradar-signature") ?? "").trim();
+        if (!secret || !sig) {
+          return new Response("Missing webhook signature", { status: 401 });
+        }
+        const expected = crypto.createHmac("sha512", secret).update(rawBody).digest("hex");
+        const sigBuf = Buffer.from(sig, "utf8");
+        const expBuf = Buffer.from(expected, "utf8");
+        if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+          return new Response("Invalid signature", { status: 401 });
         }
 
         const payload = JSON.parse(rawBody || "{}") as Record<string, any>;
