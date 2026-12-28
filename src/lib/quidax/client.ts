@@ -1,4 +1,4 @@
-const QUIDAX_BASE_URL = (process.env.QUIDAX_BASE_URL || "https://quidax.io").replace(/\/+$/, "");
+const QUIDAX_BASE_URL = "https://openapi.quidax.io/exchange-open-api/api/v1";
 
 const NETWORK_MAP: Record<string, string> = {
   TRC20: "trc20",
@@ -24,7 +24,7 @@ export async function quidaxRequest<T>(path: string, init: { method?: "GET" | "P
 
   const json = (await res.json().catch(() => null)) as { status?: string; message?: string; data?: T } | null;
   if (!res.ok || json?.status === "error") {
-    console.error("[Provider] Crypto address request failed", { status: res.status, message: json?.message }); throw new Error("Unable to generate a deposit address right now. Please try again shortly.");
+    console.error("[Provider] Crypto address request failed", { status: res.status, message: json?.message }); throw new Error(json?.message || `Quidax API error (${res.status})`);
   }
   return (json?.data ?? json) as T;
 }
